@@ -806,7 +806,7 @@ function encodeStreamSuccess(
     return hasBufferedSuccess(endpoint) ?
       undefined :
       Effect.fail(makeSchemaError(
-        new Issue.InvalidValue(Option.some(response), {
+        new SchemaIssue.InvalidValue(Option.some(response), {
           message: "Expected stream success response"
         })
       ))
@@ -856,7 +856,7 @@ function encodeSseStream(
 ): Stream.Stream<Uint8Array, unknown, unknown> {
   const encodeEvent = Schema.encodeUnknownEffect(declaration.events)
   const decodeEvent = Schema.decodeUnknownEffect(Sse.EventEncoded)
-  const encodeCause = Schema.encodeUnknownEffect(Schema.toCodecJson(Schema.Cause(declaration.error, Schema.Defect)))
+  const encodeCause = Schema.encodeUnknownEffect(Schema.toCodecJson(Schema.Cause(declaration.error, Schema.Defect())))
   return stream.pipe(
     Stream.map((value): SseStreamItem => ({ _tag: "User", value })),
     Stream.catchCause((cause) =>
@@ -879,7 +879,7 @@ function encodeSseStream(
             event.event === reservedStreamFailureEvent ?
               Effect.fail(
                 makeSchemaError(
-                  new Issue.InvalidValue(Option.some(event), {
+                  new SchemaIssue.InvalidValue(Option.some(event), {
                     message: `SSE event name is reserved: ${reservedStreamFailureEvent}`
                   })
                 )
@@ -901,7 +901,7 @@ function normalizeSseEventEncoded(encoded: unknown): unknown {
   return typeof encoded === "object" && encoded !== null ? { id: undefined, ...encoded } : encoded
 }
 
-function makeSchemaError(issue: Issue.Issue): Schema.SchemaError {
+function makeSchemaError(issue: SchemaIssue.Issue): Schema.SchemaError {
   return new Schema.SchemaError(issue)
 }
 

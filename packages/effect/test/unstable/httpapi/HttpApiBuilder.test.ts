@@ -114,7 +114,7 @@ describe("HttpApiBuilder streaming success responses", () => {
       assert.isTrue(rendered[0]!.endsWith("\n\n"))
 
       const data = rendered[0]!.split("\n")[1]!.slice("data: ".length)
-      const cause = yield* Schema.decodeUnknownEffect(Schema.toCodecJson(Schema.Cause(StreamError, Schema.Defect)))(
+      const cause = yield* Schema.decodeUnknownEffect(Schema.toCodecJson(Schema.Cause(StreamError, Schema.Defect())))(
         JSON.parse(data)
       )
       assert.deepStrictEqual(cause, Cause.fail({ reason: "boom" }))
