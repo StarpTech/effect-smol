@@ -289,7 +289,7 @@ export type StreamSseMode = "events" | "data"
  * @since 4.0.0
  */
 export interface StreamSse<
-  Events extends SseEventSchema,
+  Events extends Sse.EventCodec,
   Error extends Schema.Top,
   Value = Events["Type"]
 > {
@@ -305,14 +305,6 @@ export interface StreamSse<
 }
 
 /**
- * Schema constraint for Server-Sent Events emitted by {@link StreamSse}.
- *
- * @category models
- * @since 4.0.0
- */
-export type SseEventSchema = Schema.Codec<any, Sse.EventEncoded, any, any>
-
-/**
  * Event schema produced when {@link StreamSse} is constructed from a JSON data schema.
  *
  * @category models
@@ -325,7 +317,11 @@ export interface SseEventFromData<Data extends Schema.Top> extends
       readonly event: string
       readonly data: Data["Type"]
     },
-    Sse.EventEncoded,
+    {
+      readonly id?: string | undefined
+      readonly event?: string | undefined
+      readonly data: string
+    },
     Data["DecodingServices"],
     Data["EncodingServices"]
   >
@@ -352,7 +348,7 @@ export interface StreamUint8Array {
 }
 
 /** @internal */
-export type StreamDeclaration = StreamSse<SseEventSchema, Schema.Top, unknown> | StreamUint8Array
+export type StreamDeclaration = StreamSse<Sse.EventCodec, Schema.Top, unknown> | StreamUint8Array
 
 /** @internal */
 export type StreamDeclarationMetadata =
@@ -360,7 +356,7 @@ export type StreamDeclarationMetadata =
     readonly mode: "sse"
     readonly sseMode: StreamSseMode
     readonly contentType: string
-    readonly events: SseEventSchema
+    readonly events: Sse.EventCodec
     readonly error: Schema.Top
   }
   | {
@@ -375,7 +371,7 @@ export type StreamDeclarationMetadata =
  * @since 4.0.0
  */
 export const StreamSse: {
-  <Events extends SseEventSchema, Error extends Schema.Top = Schema.Never>(options: {
+  <Events extends Sse.EventCodec, Error extends Schema.Top = Schema.Never>(options: {
     readonly contentType?: string | undefined
     readonly events: Events
     readonly error?: Error | undefined
@@ -387,10 +383,10 @@ export const StreamSse: {
   }): StreamSse<SseEventFromData<Data>, Error, Data["Type"]>
 } = (options: {
   readonly contentType?: string | undefined
-  readonly events?: SseEventSchema | undefined
+  readonly events?: Sse.EventCodec | undefined
   readonly data?: Schema.Top | undefined
   readonly error?: Schema.Top | undefined
-}): StreamSse<SseEventSchema, Schema.Top, unknown> => {
+}): StreamSse<Sse.EventCodec, Schema.Top, unknown> => {
   const events = options.events ?? (options.data === undefined ? undefined : Schema.Struct({
     id: Schema.UndefinedOr(Schema.String),
     event: Schema.String,
@@ -429,7 +425,7 @@ export const StreamUint8Array = (options?: {
 export const isStreamDeclaration = (u: unknown): u is StreamDeclaration => Predicate.hasProperty(u, StreamTypeId)
 
 /** @internal */
-export const isStreamSse = (u: unknown): u is StreamSse<SseEventSchema, Schema.Top, unknown> =>
+export const isStreamSse = (u: unknown): u is StreamSse<Sse.EventCodec, Schema.Top, unknown> =>
   isStreamDeclaration(u) && u._tag === "StreamSse"
 
 /** @internal */
